@@ -316,34 +316,74 @@ async def get_run_schedule(id_hari, id_mesin):
 
 #------------------------- Eksternal API ----------------------------------------------------------------------------
 #Get Run Data per user -> Eksternal Usage
-@app.get('/run/{id_hari}/{id_mesin}/{status}/{user}')
-async def get_run_schedule(id_hari, id_mesin, status, user):
+@app.get('/run/{username}')
+async def get_run_schedule(username):
+     #[{"id_container":'123456789', 'url_jupyter': 'http://ssyyyy.yyy:8080', 'token': 'abcdef', 'status': 'running'}, 
+     #{"id_container":'12334789', 'url_jupyter': 'http://sssssss.ssss:8585', 'token': 'abcdef', 'status': 'running'}]
 
-    psql_cur.execute("select url from tbl_mesin where id_mesin='"+ id_mesin +"'")
-    url_mesin = psql_cur.fetchone()[0]
-    lst_mesin = url_mesin.split(":")
-    
+    query= """
+        SELECT
+        fr.id_container,
+        fr.jupyter_token,
+        fr.id_mesin,
+        fr.active,
+        m.url,
+        fr.port
+        FROM tbl_flow_run fr
+        INNER JOIN tbl_mesin m
+        ON fr.id_mesin::uuid = m.id_mesin
+        WHERE fr.username = %s;
+        """
+    query_data = (username,)
 
-    psql_cur.execute("select id_container, jupyter_token, active, port from public.tbl_flow_run where username='" + user + "' and id_hari='" + id_hari + "'")
-    approval_data = psql_cur.fetchall()
-    return_data = []
-    for approval in approval_data:
+    psql_cur.execute(query,query_data)
 
-        if approval[2] is True:
-            status = 'running'
+    user_machine_data = psql_cur.fetchall()
+
+    all_user_data = []
+
+    for user_machine in user_machine_data:
+        if user_machine[3] is True:
+            status_mesin='running'
         else:
-            status = 'stop'
-        
-        url_jupyter = lst_mesin[0] + ":" + lst_mesin[1] + ":" + approval[3]
+            status_mesin='stop'
 
-        running_data = {"id_container":approval[0], 'url_jupyter': url_jupyter, 'token': approval[1], 'status': status}
+        url_jupyter = user_machine[4].split(":")[0] + ":" + user_machine[5]
+        user_data = {"id_container": user_machine[0], "url_jupyter": url_jupyter, "token": user_machine[1], 'status':status_mesin}
 
-        return_data.append(running_data)
-    
-    
-    full_return_data = {"data": return_data} 
+        all_user_data.append(user_data)
+    full_return_data = {"data": all_user_data} 
 
     return full_return_data
+    
+# @app.get('/run/{id_hari}/{id_mesin}/{status}/{user}')
+# async def get_run_schedule(id_hari, id_mesin, status, user):
+
+#     psql_cur.execute("select url from tbl_mesin where id_mesin='"+ id_mesin +"'")
+#     url_mesin = psql_cur.fetchone()[0]
+#     lst_mesin = url_mesin.split(":")
+    
+
+#     psql_cur.execute("select id_container, jupyter_token, active, port from public.tbl_flow_run where username='" + user + "' and id_hari='" + id_hari + "'")
+#     approval_data = psql_cur.fetchall()
+#     return_data = []
+#     for approval in approval_data:
+
+#         if approval[2] is True:
+#             status = 'running'
+#         else:
+#             status = 'stop'
+        
+#         url_jupyter = lst_mesin[0] + ":" + lst_mesin[1] + ":" + approval[3]
+
+#         running_data = {"id_container":approval[0], 'url_jupyter': url_jupyter, 'token': approval[1], 'status': status}
+
+#         return_data.append(running_data)
+    
+    
+#     full_return_data = {"data": return_data} 
+
+#     return full_return_data
 
 #Get mig Device -> internal Usage
 @app.get('/mig/{id_schedule}')
