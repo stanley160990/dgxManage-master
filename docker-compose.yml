@@ -3,11 +3,11 @@ services:
     restart: unless-stopped
     image: postgres:13
     ports:
-      - "9001:5432"
+      - "${DB_EXT_PORT}:5432"
     environment:
-      - POSTGRES_USER=dgx
-      - POSTGRES_PASSWORD=margonda100
-      - POSTGRES_DB=db_dgx
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASS}
+      - POSTGRES_DB=${DB_NAME}
     volumes:
       - data_pg:/var/lib/postgresql/data
     networks:
@@ -17,9 +17,9 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "8001:8181"
+      - "${API_EXT_PORT}:8181"
     volumes:
-      - .:/opt/api/program
+      - .:/opt/api/program:z
     depends_on:
       - postgres
     networks:

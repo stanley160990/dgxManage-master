@@ -6,3 +6,4 @@ GPU-Agent/Dockerfiles/
 .venv/
 libs/__pycache__/
 docker/data_pg/*
+.env
